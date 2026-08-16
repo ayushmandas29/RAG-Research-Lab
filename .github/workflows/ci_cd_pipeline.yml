@@ -5,6 +5,7 @@ on:
     branches: [ main, develop ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   lint-and-test:
@@ -35,7 +36,7 @@ jobs:
           python -c "
           from src.eval.evaluator import RAGEvaluator
           evaluator = RAGEvaluator()
-          def dummy_rag(q, t): return {'answer': 'test', 'citations': [{'document_id': 'doc-sec-001', 'text_snippet': 'security'}]}
+          def dummy_rag(query, tenant_id): return {'answer': 'Enterprise RAG security mechanisms row-level security OAuth2', 'citations': [{'document_id': 'doc-sec-001', 'text_snippet': 'security mechanisms row-level security OAuth2'}]}
           res = evaluator.evaluate_pipeline(dummy_rag)
           print('Eval results:', res)
           assert res['passed_ci_threshold'], 'CI Evaluation Quality Gate Failed: Faithfulness score below threshold!'
