@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rag-config
+  namespace: rag-system
+data:
+  ENVIRONMENT: "production"
+  VECTOR_DB_TYPE: "qdrant"
+  VECTOR_DB_URL: "http://qdrant-cluster.rag-system.svc.cluster.local:6333"
+  DEFAULT_LLM_PROVIDER: "openai"
+  DEFAULT_MODEL: "gpt-4o"
+  RATE_LIMIT_PER_MINUTE: "100"

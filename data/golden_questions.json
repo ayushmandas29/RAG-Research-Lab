@@ -1,0 +1,32 @@
+[
+  {
+    "id": "gq-001",
+    "question": "What architecture pattern ensures strict data isolation in a multi-tenant vector database?",
+    "expected_answer": "Row-Level Security (RLS) combined with tenant namespace partition filters in metadata queries ensures strict data isolation.",
+    "expected_doc_ids": ["doc-arch-001"],
+    "expected_citations": ["Row-Level Security", "tenant namespace partition"],
+    "difficulty": "medium",
+    "category": "multi_tenancy",
+    "tenant": "tenant-acme-corp"
+  },
+  {
+    "id": "gq-002",
+    "question": "How does the Cross-Encoder reranker improve dense vector retrieval precision?",
+    "expected_answer": "Cross-Encoders perform joint self-attention over the query and passage text simultaneously, eliminating independence assumptions to score semantic relevance accurately.",
+    "expected_doc_ids": ["doc-retrieval-002"],
+    "expected_citations": ["joint self-attention", "Cross-Encoders"],
+    "difficulty": "hard",
+    "category": "reranking",
+    "tenant": "tenant-default"
+  },
+  {
+    "id": "gq-003",
+    "question": "What is the role of semantic caching in reducing LLM API costs and query latency?",
+    "expected_answer": "Semantic caching intercepts duplicate or highly similar queries, returning pre-computed embedding and text responses directly without incurring downstream LLM token costs.",
+    "expected_doc_ids": ["doc-cache-003"],
+    "expected_citations": ["intercepts duplicate", "LLM token costs"],
+    "difficulty": "easy",
+    "category": "performance",
+    "tenant": "tenant-default"
+  }
+]
