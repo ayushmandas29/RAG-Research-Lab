@@ -28,34 +28,28 @@ class HybridRetriever:
 
     def retrieve(self, query: str, tenant_id: str, top_k: int = 5, enable_reranking: bool = True) -> List[Dict[str, Any]]:
         logger.info(f"Retrieving for query: '{query}' [Tenant: {tenant_id}, TopK: {top_k}]")
-        
-        # Filter chunks by Tenant ID (Strict Multi-Tenant Row-Level Isolation)
+
+        # Filter chunks by Tenant ID (Strict Multi-Tenant Row-Level Isolation).
+        # An empty tenant must produce no results rather than fabricated context.
         tenant_chunks = [c for c in self.doc_index if c["tenant_id"] == tenant_id]
-        
         if not tenant_chunks:
-            # Fallback mock chunk if tenant has no documents yet
-            tenant_chunks = [{
-                "doc_id": "doc-default-001",
-                "chunk_id": "doc-default-001-c0",
-                "tenant_id": tenant_id,
-                "text": f"Enterprise RAG architecture enforces strict security controls, OAuth2 authentication, and multi-tenant RLS data partitioning for query '{query}'.",
-                "metadata": {"source": "architecture_whitepaper.pdf", "version": 1}
-            }]
+            logger.info("No indexed chunks found for tenant %s", tenant_id)
+            return []
 
         # 1. Sparse BM25 & Dense Vector Search Scoring (Simulated Hybrid Fusion)
         scored_results = []
         query_words = set(query.lower().split())
-        
+
         for chunk in tenant_chunks:
             text_words = set(chunk["text"].lower().split())
             bm25_score = len(query_words.intersection(text_words)) / max(len(query_words), 1)
-            
+
             # Vector similarity simulation
             vector_score = 0.75 + (0.20 if any(w in chunk["text"].lower() for w in query_words) else 0.05)
-            
+
             # Reciprocal Rank Fusion (RRF) score
             hybrid_score = (0.4 * bm25_score) + (0.6 * vector_score)
-            
+
             result = dict(chunk)
             result["score"] = round(hybrid_score, 4)
             scored_results.append(result)
@@ -74,10 +68,10 @@ class HybridRetriever:
 
     def _rerank(self, query: str, candidates: List[Dict[str, Any]], top_k: int) -> List[Dict[str, Any]]:
         logger.info(f"Reranking {len(candidates)} candidate chunks with Cross-Encoder...")
-        
+
         for cand in candidates:
             # Reranker boost score
             cand["score"] = round(min(1.0, cand["score"] * 1.15), 4)
-            
+
         candidates.sort(key=lambda x: x["score"], reverse=True)
         return candidates[:top_k]
