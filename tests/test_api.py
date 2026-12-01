@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from src.api.schemas import QueryRequest
 from src.main import app
 
 client = TestClient(app)
@@ -81,12 +82,12 @@ def test_query_endpoint_rejects_blank_identity_fields(field):
 
 
 def test_query_request_strips_surrounding_whitespace():
-    response = client.post(
-        "/api/v1/query",
-        json={"query": "  Summarize the policy  ", "tenant_id": " tenant-acme ", "user_id": " user-1 "},
+    request = QueryRequest(
+        query="  Summarize the policy  ",
+        tenant_id=" tenant-acme ",
+        user_id=" user-1 ",
     )
 
-    assert response.status_code in (200, 400)
-    if response.status_code == 200:
-        assert response.json()["query"] == "Summarize the policy"
-        assert response.json()["tenant_id"] == "tenant-acme"
+    assert request.query == "Summarize the policy"
+    assert request.tenant_id == "tenant-acme"
+    assert request.user_id == "user-1"
