@@ -1,4 +1,5 @@
 import logging
+from copy import deepcopy
 from typing import List, Dict, Any
 
 logger = logging.getLogger("rag.retriever")
@@ -22,16 +23,18 @@ class HybridRetriever:
                 "chunk_id": f"{doc_id}-c{idx}",
                 "tenant_id": tenant_id,
                 "text": chunk,
-                "metadata": metadata
+                # Keep indexed metadata independent from caller-owned objects and
+                # from metadata stored on other chunks.
+                "metadata": deepcopy(metadata)
             })
         logger.info(f"Indexed {len(text_chunks)} chunks for document {doc_id} under tenant {tenant_id}")
 
     def retrieve(self, query: str, tenant_id: str, top_k: int = 5, enable_reranking: bool = True) -> List[Dict[str, Any]]:
         logger.info(f"Retrieving for query: '{query}' [Tenant: {tenant_id}, TopK: {top_k}]")
-        
-        # Filter chunks by Tenant ID (Strict Multi-Tenant Row-Level Isolation)
+
+        # Filter chunks by Tenant ID (Strict Multi-Tenant Row-Level Isolation).
         tenant_chunks = [c for c in self.doc_index if c["tenant_id"] == tenant_id]
-        
+
         if not tenant_chunks:
             # Fallback mock chunk if tenant has no documents yet
             tenant_chunks = [{
@@ -45,18 +48,19 @@ class HybridRetriever:
         # 1. Sparse BM25 & Dense Vector Search Scoring (Simulated Hybrid Fusion)
         scored_results = []
         query_words = set(query.lower().split())
-        
+
         for chunk in tenant_chunks:
             text_words = set(chunk["text"].lower().split())
             bm25_score = len(query_words.intersection(text_words)) / max(len(query_words), 1)
-            
+
             # Vector similarity simulation
             vector_score = 0.75 + (0.20 if any(w in chunk["text"].lower() for w in query_words) else 0.05)
-            
+
             # Reciprocal Rank Fusion (RRF) score
             hybrid_score = (0.4 * bm25_score) + (0.6 * vector_score)
-            
-            result = dict(chunk)
+
+            # Return detached data so callers cannot mutate the internal index.
+            result = deepcopy(chunk)
             result["score"] = round(hybrid_score, 4)
             scored_results.append(result)
 
@@ -74,10 +78,10 @@ class HybridRetriever:
 
     def _rerank(self, query: str, candidates: List[Dict[str, Any]], top_k: int) -> List[Dict[str, Any]]:
         logger.info(f"Reranking {len(candidates)} candidate chunks with Cross-Encoder...")
-        
+
         for cand in candidates:
             # Reranker boost score
             cand["score"] = round(min(1.0, cand["score"] * 1.15), 4)
-            
+
         candidates.sort(key=lambda x: x["score"], reverse=True)
         return candidates[:top_k]
