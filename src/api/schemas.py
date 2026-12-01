@@ -1,15 +1,33 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 
 
 class QueryRequest(BaseModel):
-    query: str = Field(..., json_schema_extra={"example": "What are the enterprise data security compliance requirements?"})
-    tenant_id: str = Field(default="tenant-default", json_schema_extra={"example": "tenant-acme-corp"})
-    user_id: str = Field(default="user-123", json_schema_extra={"example": "user-alice"})
+    query: str = Field(
+        ...,
+        min_length=1,
+        max_length=4000,
+        json_schema_extra={"example": "What are the enterprise data security compliance requirements?"},
+    )
+    tenant_id: str = Field(
+        default="tenant-default",
+        min_length=1,
+        max_length=128,
+        json_schema_extra={"example": "tenant-acme-corp"},
+    )
+    user_id: str = Field(default="user-123", min_length=1, max_length=128)
     top_k: Optional[int] = Field(default=5, ge=1, le=50)
     enable_reranking: Optional[bool] = Field(default=True)
     model_preference: Optional[str] = Field(default="gpt-4o")
+
+    @field_validator("query", "tenant_id", "user_id")
+    @classmethod
+    def strip_and_reject_blank_values(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be empty or whitespace")
+        return value
 
 
 class Citation(BaseModel):
