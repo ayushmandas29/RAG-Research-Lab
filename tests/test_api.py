@@ -64,3 +64,29 @@ def test_prompt_injection_guardrail_blocking():
     res = client.post("/api/v1/query", json=bad_payload)
     assert res.status_code == 400
     assert "prompt injection detected" in res.json()["detail"].lower()
+
+
+@pytest.mark.parametrize("query", ["", "   ", "x" * 4001])
+def test_query_endpoint_rejects_empty_whitespace_and_oversized_queries(query):
+    response = client.post("/api/v1/query", json={"query": query})
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("field", ["tenant_id", "user_id"])
+def test_query_endpoint_rejects_blank_identity_fields(field):
+    response = client.post("/api/v1/query", json={"query": "Summarize the policy", field: "   "})
+
+    assert response.status_code == 422
+
+
+def test_query_request_strips_surrounding_whitespace():
+    response = client.post(
+        "/api/v1/query",
+        json={"query": "  Summarize the policy  ", "tenant_id": " tenant-acme ", "user_id": " user-1 "},
+    )
+
+    assert response.status_code in (200, 400)
+    if response.status_code == 200:
+        assert response.json()["query"] == "Summarize the policy"
+        assert response.json()["tenant_id"] == "tenant-acme"
